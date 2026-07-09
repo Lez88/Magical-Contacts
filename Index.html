@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>The Starlight Switchboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#1B1B3A;
+    --night-deep:#12122b;
+    --gold:#E8C468;
+    --pink:#F2A9C4;
+    --mint:#8FD9C4;
+    --cream:#FDF6E8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Quicksand',sans-serif;
+    background:radial-gradient(ellipse at top, #24244a 0%, var(--night) 45%, var(--night-deep) 100%);
+    color:var(--cream);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .star{
+    position:absolute;
+    background:var(--cream);
+    border-radius:50%;
+    opacity:.7;
+    animation:twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.2;transform:scale(1);}
+    50%{opacity:1;transform:scale(1.4);}
+  }
+  .app{
+    position:relative;
+    z-index:1;
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:20px 16px 40px;
+  }
+  header{
+    text-align:center;
+    padding:12px 0 20px;
+  }
+  header h1{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.7rem;
+    margin:0;
+    color:var(--gold);
+    letter-spacing:.5px;
+    text-shadow:0 0 18px rgba(232,196,104,.5);
+  }
+  header p{
+    margin:6px 0 0;
+    font-size:.85rem;
+    color:var(--pink);
+    font-weight:600;
+  }
+
+  /* ---- Contact list screen ---- */
+  .contacts{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .contact-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:rgba(253,246,232,.06);
+    border:1px solid rgba(253,246,232,.12);
+    border-radius:18px;
+    padding:14px 16px;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .contact-card:active{transform:scale(.97);}
+  .contact-card:hover{
+    background:rgba(253,246,232,.11);
+    box-shadow:0 0 20px rgba(232,196,104,.25);
+  }
+  .contact-emoji{
+    font-size:2rem;
+    width:56px;height:56px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    flex-shrink:0;
+  }
+  .contact-info{flex:1;}
+  .contact-name{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:1.05rem;
+    margin:0;
+  }
+  .contact-tag{
+    margin:2px 0 0;
+    font-size:.78rem;
+    opacity:.75;
+  }
+  .contact-actions{display:flex;gap:8px;}
+  .icon-btn{
+    width:38px;height:38px;
+    border-radius:50%;
+    border:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;
+    cursor:pointer;
+  }
+  .icon-btn.call{background:var(--mint);color:var(--night-deep);}
+  .icon-btn.text{background:var(--gold);color:var(--night-deep);}
+
+  /* ---- Screens ---- */
+  .screen{display:none;flex-direction:column;flex:1;}
+  .screen.active{display:flex;}
+  .back-btn{
+    background:none;border:none;color:var(--cream);
+    font-size:.9rem;font-weight:600;
+    display:flex;align-items:center;gap:6px;
+    cursor:pointer;padding:8px 0;margin-bottom:8px;
+    opacity:.8;
+  }
+
+  /* ---- Call screen ---- */
+  .call-screen{align-items:center;text-align:center;justify-content:flex-start;padding-top:20px;}
+  .call-avatar{
+    font-size:5rem;
+    width:150px;height:150px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    margin:10px 0 16px;
+    position:relative;
+  }
+  .call-avatar::before{
+    content:'';
+    position:absolute;inset:-10px;
+    border-radius:50%;
+    border:2px solid var(--gold);
+    opacity:.5;
+    animation:pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{transform:scale(.9);opacity:.7;}
+    100%{transform:scale(1.25);opacity:0;}
+  }
+  .call-name{font-family:'Baloo 2';font-weight:700;font-size:1.4rem;margin:0;}
+  .call-status{color:var(--mint);font-weight:600;margin:6px 0 20px;min-height:20px;}
+  .call-caption{
+    background:rgba(253,246,232,.08);
+    border-radius:16px;
+    padding:16px;
+    font-size:1rem;
+    line-height:1.5;
+    min-height:70px;
+    max-width:340px;
+  }
+  .call-end{
+    margin-top:auto;
+    background:#e0567a;
+    color:#fff;
+    border:none;
+    border-radius:30px;
+    padding:14px 36px;
+    font-family:'Quicksand';
+    font-weight:700;
+    font-size:1rem;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(224,86,122,.4);
+  }
+  .mic-btn{
+    width:76px;height:76px;
+    border-radius:50%;
+    border:none;
+    background:var(--mint);
+    font-size:2rem;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    margin-top:18px;
+    box-shadow:0 0 0 0 rgba(143,217,196,.6);
+  }
+  .mic-btn.listening{
+    background:#e0567a;
+    animation:mic-pulse 1s infinite;
+  }
+  @keyframes mic-pulse{
+    0%{box-shadow:0 0 0 0 rgba(224,86,122,.6);}
+    70%{box-shadow:0 0 0 22px rgba(224,86,122,0);}
+    100%{box-shadow:0 0 0 0 rgba(224,86,122,0);}
+  }
+  .mic-btn.small{
+    width:42px;height:42px;
+    font-size:1.2rem;
+    margin-left:auto;
+    margin-top:0;
+  }
+  .mic-btn[hidden]{display:none;}
+  .mic-hint{
+    font-size:.8rem;
+    opacity:.7;
+    margin:8px 0 0;
+  }
+
+  /* ---- Text screen ---- */
+  .text-header{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid rgba(253,246,232,.15);margin-bottom:12px;}
+  .text-header .contact-emoji{width:42px;height:42px;font-size:1.5rem;}
+  .chat-body{
+    flex:1;
+    display:flex;flex-direction:column;
+    gap:10px;
+    overflow-y:auto;
+    padding:6px 2px 12px;
+  }
+  .bubble{
+    max-width:78%;
+    padding:10px 14px;
+    border-radius:16px;
+    font-size:.95rem;
+    line-height:1.4;
+    animation:pop .2s ease;
+  }
+  @keyframes pop{from{transform:scale(.85);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .bubble.them{
+    background:rgba(253,246,232,.1);
+    border-bottom-left-radius:4px;
+    align-self:flex-start;
+  }
+  .bubble.me{
+    background:var(--gold);
+    color:var(--night-deep);
+    font-weight:600;
+    border-bottom-right-radius:4px;
+    align-self:flex-end;
+  }
+  .typing{
+    align-self:flex-start;
+    display:flex;gap:4px;
+    padding:12px 16px;
+    background:rgba(253,246,232,.1);
+    border-radius:16px;
+    border-bottom-left-radius:4px;
+  }
+  .typing span{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--cream);opacity:.6;
+    animation:bounce 1s infinite;
+  }
+  .typing span:nth-child(2){animation-delay:.15s;}
+  .typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{
+    0%,60%,100%{transform:translateY(0);}
+    30%{transform:translateY(-6px);}
+  }
+  .quick-replies{
+    display:flex;flex-wrap:wrap;gap:8px;
+    padding-top:10px;
+    border-top:1px solid rgba(253,246,232,.15);
+  }
+  .quick-reply{
+    background:rgba(143,217,196,.15);
+    border:1px solid var(--mint);
+    color:var(--cream);
+    padding:9px 14px;
+    border-radius:20px;
+    font-family:'Quicksand';font-weight:600;
+    font-size:.85rem;
+    cursor:pointer;
+  }
+  .quick-reply:active{transform:scale(.95);}
+
+  ::-webkit-scrollbar{width:5px;}
+  ::-webkit-scrollbar-thumb{background:rgba(253,246,232,.2);border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="app">
+  <header>
+    <h1>✨ The Starlight Switchboard ✨</h1>
+    <p>Ring or write to your favorite magical friends</p>
+  </header>
+
+  <!-- CONTACT LIST -->
+  <div class="screen active" id="screen-list">
+    <div class="contacts" id="contactList"></div>
+  </div>
+
+  <!-- CALL SCREEN -->
+  <div class="screen" id="screen-call">
+    <button class="back-btn" onclick="endCall()">← Hang up</button>
+    <div class="call-screen">
+      <div class="call-avatar" id="callAvatar"></div>
+      <p class="call-name" id="callName"></p>
+      <p class="call-status" id="callStatus">Ringing...</p>
+      <div class="call-caption" id="callCaption"></div>
+      <button class="mic-btn" id="callMic" onclick="listenDuringCall()">🎤</button>
+      <p class="mic-hint" id="callMicHint">Tap and talk!</p>
+    </div>
+    <button class="call-end" onclick="endCall()">End Call</button>
+  </div>
+
+  <!-- TEXT SCREEN -->
+  <div class="screen" id="screen-text">
+    <button class="back-btn" onclick="showList()">← All contacts</button>
+    <div class="text-header">
+      <div class="contact-emoji" id="textAvatar"></div>
+      <p class="call-name" id="textName" style="font-size:1.1rem;"></p>
+      <button class="mic-btn small" id="textMic" onclick="listenForText()">🎤</button>
+    </div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="quick-replies" id="quickReplies"></div>
+  </div>
+</div>
+
+<script>
+const CONTACTS = [
+  {
+    id:'santa', name:'Santa Claus', emoji:'🎅', bg:'#c0394b', pitch:0.7, rate:0.85, gender:'male',
+    tag:'Naughty & Nice List',
+    callLine:"Ho ho ho! Well hello there! I was just checking my list, and I'm so glad you called. Keep being kind and helpful, and I'll see you very soon. Merry Christmas, my friend!",
+    replies:{
+      hi:["Ho ho ho! Great to hear from you!", "Well hello, my favorite elf helper!"],
+      good:["Wonderful! That's exactly what I like to hear.", "I'll write that right down in my book!"],
+      visit:["I'm already planning my route — you're on it!", "Soon, soon! The reindeer are getting ready."],
+      thanks:["You're very welcome! Ho ho ho!", "My pleasure! Now go be extra kind today."]
+    }
+  },
+  {
+    id:'mrsclaus', name:'Mrs. Claus', emoji:'👵', bg:'#c0394b', pitch:1.35, rate:0.9,
+    tag:'Keeper of the Cookie Recipes',
+    callLine:"Oh, hello dear! I just pulled a fresh batch of gingerbread from the oven. It's so lovely to hear your voice. Santa talks about you all the time, you know — keep being wonderful!",
+    replies:{
+      hi:["Oh, hello dear! What a treat to hear from you.", "Hello sweetheart! Come in out of the cold, tell me everything."],
+      good:["Oh, that makes my heart so warm and cozy.", "Wonderful, dear! I'll save you an extra cookie for that."],
+      visit:["We're bundling up the sleigh already, dear!", "Soon, soon! I'm knitting something for you right now."],
+      thanks:["You're so very welcome, sweetheart.", "Anytime, dear! Now go have a lovely day."]
+    }
+  },
+  {
+    id:'tooth', name:'Tooth Fairy', emoji:'🧚', bg:'#d67aa8', pitch:1.5, rate:1.05,
+    tag:'Tiny Tooth Collector',
+    callLine:"Hi there, sparkle! Thank you for taking such good care of your teeth. Pop one under your pillow tonight and I'll flutter by with a little surprise. Keep brushing bright!",
+    replies:{
+      hi:["Hello, shiny smile!", "Hi hi! I love hearing from you."],
+      good:["Wonderful! Healthy teeth make me so happy.", "You're doing amazing, keep it up!"],
+      visit:["I'll flutter over the very next time a tooth is ready!", "Just leave it under your pillow — I'll know!"],
+      thanks:["Aw, you're so welcome, sparkle.", "Anytime! Sweet dreams tonight."]
+    }
+  },
+  {
+    id:'ostara', name:'Ostara Hare', emoji:'🐇', bg:'#7bbf8a', pitch:1.2, rate:1.1,
+    tag:'Spirit of Spring & New Beginnings',
+    callLine:"Hoppy hello! I've been painting eggs and waking up the flowers all morning. Spring is all about new beginnings, so keep an eye out — I've hidden a few good surprises just for you!",
+    replies:{
+      hi:["Hoppy hello!", "Hi there, spring friend!"],
+      good:["Yay! New beginnings suit you well.", "Wonderful — hop hop hooray!"],
+      visit:["I'm hopping your way very soon!", "Look behind something green and blooming — I love hiding there."],
+      thanks:["You're so welcome, hop along now!", "Anytime, friend! Happy hunting."]
+    }
+  },
+  {
+    id:'jackfrost', name:'Jack Frost', emoji:'❄️', bg:'#5aa8c7', pitch:0.95, rate:1.0, gender:'male',
+    tag:'Painter of Frosty Windows',
+    callLine:"Brrr, hello there! I've been up all night painting frost patterns on windows and turning puddles into little ice mirrors. Bundle up — winter magic is everywhere if you look closely!",
+    replies:{
+      hi:["Brrr, hello there!", "Hey hey, frosty friend!"],
+      good:["Nice and cool, just how I like it.", "Ha! That's a very chill thing to hear."],
+      visit:["I'm already frosting your window as we speak!", "Look for me on the coldest mornings."],
+      thanks:["Anytime, stay frosty!", "You're welcome — now go make a snow angel."]
+    }
+  },
+  {
+    id:'elf', name:'Pip the Elf', emoji:'🧝', bg:'#4a8f6b', pitch:1.45, rate:1.25, gender:'male',
+    tag:'Workshop Helper',
+    callLine:"Hiya! It's Pip from the workshop! We're wrapping and building and jingling around up here. Thanks for checking in — it always makes the whole workshop cheer!",
+    replies:{
+      hi:["Hiya! Great to hear from you!", "Hello hello! Pip here!"],
+      good:["Yippee! That's wonderful workshop news.", "The whole team just cheered for you!"],
+      visit:["We elves pop by more than you'd think — keep your eyes peeled!", "I'll wave from the workshop window!"],
+      thanks:["Aw shucks, you're welcome!", "Anytime, friend — back to wrapping I go!"]
+    }
+  },
+  {
+    id:'lepre', name:'The Leprechaun', emoji:'🍀', bg:'#3f8f5f', pitch:1.0, rate:1.1, gender:'male',
+    tag:'Keeper of the Gold',
+    callLine:"Top o' the mornin' to ye! I've hidden me pot o' gold somewhere clever, so keep yer eyes peeled for rainbows and four-leaf clovers. Bit o' luck comin' yer way!",
+    replies:{
+      hi:["Top o' the mornin' to ye!", "Well hello there, lucky one!"],
+      good:["Good on ye! That's the spirit of luck right there.", "Ha! Ye'll go far with that attitude."],
+      visit:["I might just be closer than ye think!", "Follow the next rainbow ye see, eh?"],
+      thanks:["Ah, 'tis nothing! Go find yerself some luck now.", "You're most welcome, friend."]
+    }
+  },
+  {
+    id:'yeti', name:'Yeti', emoji:'🦣', bg:'#8fb8c9', pitch:0.6, rate:0.75, gender:'male',
+    tag:'Guardian of the Snowy Peaks',
+    callLine:"*friendly rumbly hello* Hi there, little friend! I've been building snow forts up in the mountains all day. Come visit sometime — I give the very best warm hugs and I know all the best sledding hills!",
+    replies:{
+      hi:["*rumbly hello* Hi there, little friend!", "Hello, hello! So happy you called."],
+      good:["Aw, that makes my big heart so happy.", "Wonderful! You deserve a big yeti hug for that."],
+      visit:["Climb up the mountain and I'll be waiting with hot cocoa!", "I'd love that — bring your snow boots!"],
+      thanks:["You're welcome, little friend! Stay cozy.", "Anytime! Come back and visit the peaks soon."]
+    }
+  },
+  {
+    id:'owl', name:'Ollie the Owl', emoji:'🦉', bg:'#7a6a4f', pitch:0.9, rate:0.85,
+    tag:'Keeper of Night Wisdom',
+    callLine:"Whooo's there? Oh, it's you! I've been watching the stars and keeping all the nighttime secrets safe. Ask me anything, little one — I love sharing what I know.",
+    replies:{
+      hi:["Whooo's there? Oh, hello!", "Hoo hoo! Lovely to hear from you."],
+      good:["Wise choice! I always knew you were clever.", "That's the wisest thing I've heard all night."],
+      visit:["I'll perch on your windowsill under the next full moon!", "Look up at the treetops — I'm closer than you think."],
+      thanks:["You're most welcome, little one.", "Hoo hoo, anytime! Sleep well tonight."]
+    }
+  },
+  {
+    id:'fairygm', name:'Fairy Godmother', emoji:'🪄', bg:'#9a7bd6', pitch:1.3, rate:0.95,
+    tag:'Wishes & Kindness',
+    callLine:"Hello, darling star. I always love hearing from kind hearts like yours. Remember, the best magic comes from being brave, kind, and true to yourself. Bibbidi-bobbidi-boo!",
+    replies:{
+      hi:["Hello, darling star!", "Oh what a delight to hear from you!"],
+      good:["That warms my magical heart.", "Wonderful — kindness is the strongest spell of all."],
+      visit:["A little magic might appear when you least expect it!", "Keep believing, and I'll be closer than you think."],
+      thanks:["You're endlessly welcome, dear one.", "It's my joy! Bibbidi-bobbidi-boo!"]
+    }
+  },
+  {
+    id:'zanzy', name:'Zanzy the Dragon', emoji:'🐉', bg:'#c76b2e', pitch:0.75, rate:0.9, gender:'male',
+    tag:'Guide to Dream Worlds',
+    callLine:"Well met, little wanderer! I'm Zanzy, and my wings can carry us anywhere a dream can go — cloud castles, sunken cities, forests where the trees whisper. Where should we fly tonight?",
+    quickReplies:[
+      {label:'Take me somewhere magical!', key:'travel'},
+      {label:'Tell me about a dream world', key:'world'},
+      {label:'What creatures live there?', key:'creatures'},
+      {label:'Thanks for the adventure!', key:'thanks'}
+    ],
+    replies:{
+      travel:["Hold tight to my scales — we're off to the Cloud Reef, where islands float and waterfalls flow upward!", "Let's soar to the Whispering Wood, where the trees trade secrets with the wind."],
+      world:["There's a hidden realm called Lumenfall, where the rivers glow like starlight at night.", "Deep below the waves lies Coral Hollow, a city built entirely of singing coral."],
+      creatures:["In the Cloud Reef live little sky-otters who ride the wind currents for fun.", "Coral Hollow is home to gentle glass-fin fish that light up when they're happy."],
+      thanks:["Anytime, little wanderer — my wings are always ready.", "The pleasure is all mine. Close your eyes tonight and I'll meet you there."]
+    }
+  },
+  {
+    id:'sandman', name:'The Sandman', emoji:'🌙', bg:'#4a5a8f', pitch:0.85, rate:0.8,
+    tag:'Sweet Dreams Sender',
+    callLine:"Shhh... hello, sleepy star. I'm sprinkling a little dream dust your way tonight. Close your eyes soon, and I'll send you the loveliest dreams. Sweet dreams, always.",
+    replies:{
+      hi:["Shhh... hello, sleepy star.", "Hi there, dreamer."],
+      good:["Wonderful — that means extra sweet dreams tonight.", "Lovely. Sleep tight, alright?"],
+      visit:["I visit every single night, right when you close your eyes.", "I'm always just a yawn away."],
+      thanks:["You're always welcome. Sweet dreams.", "Anytime, dreamer. Rest well."]
+    }
+  }
+];
+
+const listEl = document.getElementById('contactList');
+CONTACTS.forEach(c=>{
+  const card = document.createElement('div');
+  card.className='contact-card';
+  card.innerHTML = `
+    <div class="contact-emoji" style="background:${c.bg}44;">${c.emoji}</div>
+    <div class="contact-info">
+      <p class="contact-name">${c.name}</p>
+      <p class="contact-tag">${c.tag}</p>
+    </div>
+    <div class="contact-actions">
+      <button class="icon-btn call" title="Call">📞</button>
+      <button class="icon-btn text" title="Text">💬</button>
+    </div>`;
+  card.querySelector('.call').onclick = (e)=>{e.stopPropagation();startCall(c);};
+  card.querySelector('.text').onclick = (e)=>{e.stopPropagation();startText(c);};
+  card.onclick = ()=>startCall(c);
+  listEl.appendChild(card);
+});
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showList(){ showScreen('screen-list'); window.speechSynthesis.cancel(); stopListening(); }
+
+let currentUtterance = null;
+let currentContact = null;
+
+// ---- Voice caching for gendered voice selection ----
+let cachedVoices = [];
+function loadVoices(){ cachedVoices = window.speechSynthesis.getVoices(); }
+loadVoices();
+if('onvoiceschanged' in window.speechSynthesis){
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function voiceGender(v){
+  const n = v.name.toLowerCase();
+  if(n.includes('female')) return 'female';
+  if(n.includes('male')) return 'male';
+  // common named voices, by platform
+  const maleNames = ['david','daniel','alex','fred','tom','guy','ryan','justin','oliver','george','aaron','arthur','eric'];
+  const femaleNames = ['samantha','karen','victoria','zira','susan','lisa','emma','ava','fiona','moira','tessa','kate','allison'];
+  if(maleNames.some(m=>n.includes(m))) return 'male';
+  if(femaleNames.some(f=>n.includes(f))) return 'female';
+  return null;
+}
+
+function pickVoice(gender){
+  if(!gender) return null;
+  if(!cachedVoices.length) loadVoices();
+  if(!cachedVoices.length) return null;
+  const englishVoices = cachedVoices.filter(v=>v.lang && v.lang.toLowerCase().startsWith('en'));
+  const pool = englishVoices.length ? englishVoices : cachedVoices;
+  return pool.find(v=>voiceGender(v)===gender) || null;
+}
+
+// ---- Voice recognition setup ----
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceSupported = !!SpeechRec;
+let recognizer = null;
+let isListening = false;
+
+if(!voiceSupported){
+  document.querySelectorAll('.mic-btn, .mic-hint').forEach(el=>el.setAttribute('hidden',''));
+}
+
+const KEYWORD_MAP = [
+  {key:'thanks', words:['thank']},
+  {key:'visit', words:['visit','come see','come over','see you']},
+  {key:'travel', words:['fly','travel','adventure','magical place','take me']},
+  {key:'creatures', words:['creature','animal','who lives','friends there']},
+  {key:'world', words:['world','dream','place','realm','where do you live']},
+  {key:'good', words:['good','great','nice','happy','proud','behaved','helped']},
+  {key:'hi', words:['hi','hello','hey']}
+];
+const GENERIC_FALLBACK = [
+  "That sounds wonderful! Tell me more sometime.",
+  "I love hearing from you!",
+  "Ha! You always make me smile.",
+  "That's so lovely to hear."
+];
+
+function matchIntent(text, contact){
+  const lower = text.toLowerCase();
+  for(const entry of KEYWORD_MAP){
+    if(contact.replies[entry.key] && entry.words.some(w=>lower.includes(w))) return entry.key;
+  }
+  return null;
+}
+
+function getReplyFor(contact, spokenText){
+  const key = matchIntent(spokenText, contact);
+  if(key){
+    const pool = contact.replies[key];
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  return GENERIC_FALLBACK[Math.floor(Math.random()*GENERIC_FALLBACK.length)];
+}
+
+function startListening(onResult){
+  if(!voiceSupported || isListening) return;
+  try{
+    recognizer = new SpeechRec();
+  }catch(err){
+    console.error('Speech recognition unavailable:', err);
+    return;
+  }
+  recognizer.lang = 'en-US';
+  recognizer.interimResults = false;
+  recognizer.maxAlternatives = 1;
+  isListening = true;
+  document.querySelectorAll('.mic-btn').forEach(b=>b.classList.add('listening'));
+
+  const resetUI = ()=>{
+    isListening = false;
+    document.querySelectorAll('.mic-btn').forEach(b=>b.classList.remove('listening'));
+    const hint = document.getElementById('callMicHint');
+    if(hint) hint.textContent = 'Tap and talk!';
+    clearTimeout(safetyTimer);
+  };
+
+  const safetyTimer = setTimeout(()=>{
+    if(isListening){
+      try{ recognizer.abort(); }catch(e){}
+      resetUI();
+    }
+  }, 8000);
+
+  recognizer.onresult = (e)=>{
+    clearTimeout(safetyTimer);
+    const said = e.results[0][0].transcript;
+    resetUI();
+    onResult(said);
+  };
+  recognizer.onend = resetUI;
+  recognizer.onerror = resetUI;
+
+  try{
+    recognizer.start();
+  }catch(err){
+    console.error('Could not start recognition:', err);
+    resetUI();
+  }
+}
+function stopListening(){
+  if(recognizer && isListening){ try{ recognizer.abort(); }catch(e){} }
+}
+
+function startCall(c){
+  currentContact = c;
+  showScreen('screen-call');
+  document.getElementById('callAvatar').style.background = c.bg+'55';
+  document.getElementById('callAvatar').textContent = c.emoji;
+  document.getElementById('callName').textContent = c.name;
+  document.getElementById('callStatus').textContent = 'Ringing...';
+  document.getElementById('callCaption').textContent = '';
+  document.getElementById('callMicHint').textContent = 'Tap and talk!';
+
+  setTimeout(()=>{
+    document.getElementById('callStatus').textContent = 'Connected ✨';
+    speak(c.callLine, c.pitch, c.rate, c.gender);
+    document.getElementById('callCaption').textContent = c.callLine;
+  }, 1400);
+}
+
+function listenDuringCall(){
+  if(!currentContact || isListening) return;
+  document.getElementById('callMicHint').textContent = 'Listening...';
+  startListening((said)=>{
+    document.getElementById('callMicHint').textContent = 'Tap and talk!';
+    document.getElementById('callStatus').textContent = 'Connected ✨';
+    const reply = getReplyFor(currentContact, said);
+    document.getElementById('callCaption').textContent = reply;
+    speak(reply, currentContact.pitch, currentContact.rate, currentContact.gender);
+  });
+}
+
+function speak(text, pitch, rate, gender){
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.pitch = pitch;
+  u.rate = rate;
+  const voice = pickVoice(gender);
+  if(voice) u.voice = voice;
+  currentUtterance = u;
+  window.speechSynthesis.speak(u);
+}
+
+function endCall(){
+  window.speechSynthesis.cancel();
+  stopListening();
+  showList();
+}
+
+function startText(c){
+  currentContact = c;
+  showScreen('screen-text');
+  document.getElementById('textAvatar').style.background = c.bg+'44';
+  document.getElementById('textAvatar').textContent = c.emoji;
+  document.getElementById('textName').textContent = c.name;
+
+  const body = document.getElementById('chatBody');
+  body.innerHTML = '';
+  addBubble(body, 'them', `Hi! It's ${c.name} 💫 tap a message or tap the mic to talk!`);
+
+  const qr = document.getElementById('quickReplies');
+  qr.innerHTML = '';
+  const options = c.quickReplies || [
+    {label:'Hi!', key:'hi'},
+    {label:"I've been so good!", key:'good'},
+    {label:'Will you visit soon?', key:'visit'},
+    {label:'Thank you!', key:'thanks'}
+  ];
+  options.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className='quick-reply';
+    btn.textContent = opt.label;
+    btn.onclick = ()=> sendMessage(c, opt.label, opt.key);
+    qr.appendChild(btn);
+  });
+}
+
+function listenForText(){
+  if(!currentContact || isListening) return;
+  startListening((said)=>{
+    const body = document.getElementById('chatBody');
+    addBubble(body, 'me', said);
+    const typing = document.createElement('div');
+    typing.className='typing';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    body.appendChild(typing);
+    body.scrollTop = body.scrollHeight;
+    setTimeout(()=>{
+      typing.remove();
+      const reply = getReplyFor(currentContact, said);
+      addBubble(body, 'them', reply);
+      speak(reply, currentContact.pitch, currentContact.rate, currentContact.gender);
+    }, 900 + Math.random()*500);
+  });
+}
+
+function addBubble(body, who, text){
+  const b = document.createElement('div');
+  b.className = 'bubble '+who;
+  b.textContent = text;
+  body.appendChild(b);
+  body.scrollTop = body.scrollHeight;
+}
+
+function sendMessage(c, label, key){
+  const body = document.getElementById('chatBody');
+  addBubble(body, 'me', label);
+
+  const typing = document.createElement('div');
+  typing.className='typing';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  body.appendChild(typing);
+  body.scrollTop = body.scrollHeight;
+
+  setTimeout(()=>{
+    typing.remove();
+    const pool = c.replies[key];
+    const reply = pool[Math.floor(Math.random()*pool.length)];
+    addBubble(body, 'them', reply);
+    speak(reply, c.pitch, c.rate, c.gender);
+  }, 900 + Math.random()*500);
+}
+
+// starfield
+const starsEl = document.getElementById('stars');
+for(let i=0;i<60;i++){
+  const s = document.createElement('div');
+  s.className='star';
+  const size = Math.random()*2.5+1;
+  s.style.width = size+'px';
+  s.style.height = size+'px';
+  s.style.left = Math.random()*100+'%';
+  s.style.top = Math.random()*100+'%';
+  s.style.animationDelay = (Math.random()*3)+'s';
+  starsEl.appendChild(s);
+}
+</script>
+</body>
+</html>
